@@ -39,4 +39,4 @@ Requires macOS 13 or later with Xcode command-line tools:
 ./build.sh   # outputs build/Switchboard.zip
 ```
 
-GitHub Actions builds on every push. Pushing a tag like `v1.0.0` publishes a release.
+GitHub Actions builds every push to main and publishes it as a new release.

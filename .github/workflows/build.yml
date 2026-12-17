@@ -3,35 +3,37 @@ name: Build
 on:
   push:
     branches: [main]
-    tags: ['v*']
-  release:
-    types: [published]
+  pull_request:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: write   # lets the workflow publish releases
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build app
+      - name: Build Switchboard.app (Apple silicon + Intel)
         run: |
-          TAG="${{ github.event.release.tag_name || github.ref_name }}"
-          if [[ "$TAG" == v* ]]; then export VERSION="${TAG#v}"; fi
+          export VERSION="1.0.${{ github.run_number }}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           chmod +x build.sh
           ./build.sh
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload build
+        uses: actions/upload-artifact@v4
         with:
           name: Switchboard
           path: build/Switchboard.zip
 
       - name: Publish release
-        if: github.event_name == 'release'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.event.release.tag_name }}
-          files: build/Switchboard.zip
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" build/Switchboard.zip \
+            --title "Switchboard $VERSION" \
+            --generate-notes \
+            --latest
